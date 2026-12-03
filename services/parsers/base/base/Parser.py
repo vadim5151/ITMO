@@ -10,9 +10,11 @@ class BaseParser(ABC):
         exchange_name(str): Название биржи (например, 'Binance', 'Bitget')
     """
 
-    def __init__(self, url_wss: str, exchange_name: str) -> None:
+    def __init__(self, url_wss: str, exchange_name: str, instance_number: int) -> None:
         self.url_wss = url_wss
         self.exchange_name = exchange_name
+        self.active = False
+        self.instance_number = instance_number
 
 
     @abstractmethod

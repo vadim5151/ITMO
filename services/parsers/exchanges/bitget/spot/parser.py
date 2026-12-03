@@ -37,7 +37,7 @@ class BitgetParser(ParserSubscribe):
             
             if event in ('subscribe', 'unsubscribe'):
                 await self.process_sub(data)
-            else:
+            elif self.active:
                 await self.process_ticker(data)
     
         
@@ -77,7 +77,7 @@ class BitgetParser(ParserSubscribe):
             'volume': ticker_data.get('quoteVolume'),
             'timestamp': data.get('ts')
         }
-        print(normalized_msg)
+        # print(normalized_msg)
 
 
     def serialize_pairs(self, pairs: dict) -> None:
@@ -93,6 +93,7 @@ class BitgetParser(ParserSubscribe):
         """
         Отправляет подписки на каждый тикер через ws-соединение батчами при первом запуске
         """
+        logging.info('Инициалзирующие подписки на символы')
         symbols_keys = list(self.symbols.keys())
         for i in range(0, len(symbols_keys), batch_size):
             batch = symbols_keys[i : i + batch_size]

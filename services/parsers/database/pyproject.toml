@@ -1,0 +1,17 @@
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "database" 
+version = "0.1.0"
+description = "Локальный редис для парсера" 
+
+packages = [{include = "database"}]
+
+# Какие библиотеки используются в нашей "библиотеке"
+[tool.poetry.dependencies]
+python = "^3.13" # Обязательно указать версию python
+redis = "^8.2.0"
+
+

@@ -25,13 +25,14 @@ class ParserSubscribe(BaseParser):
     """
     def __init__(
         self, 
+        instance_number: int,
         url_wss: str, 
         exchange_name: str, 
         url_get_pairs: str, 
         ping_delay: int, 
         ping_format: any,
     ) -> None:
-        super().__init__(url_wss, exchange_name)
+        super().__init__(url_wss, exchange_name, instance_number)
         self.url_get_pairs = url_get_pairs
         self.ping_delay = ping_delay
         self.ping_format = ping_format
@@ -93,7 +94,6 @@ class ParserSubscribe(BaseParser):
         """
         # первое получение торговых пар
         self.fetch_market_symbols()
-
         while True:
             try:
                 logging.info('Подключение к WebSocket')
@@ -111,7 +111,7 @@ class ParserSubscribe(BaseParser):
                 logging.error(f'Сервер перестал присылать данные, но не закрыл сокет корректно')
             except ConnectionClosedError:
                 logging.error(f'соединение прервано')
-            except Exception as e:
+            except Exception:
                 logging.error(f'Непредвиденная ошибка {traceback.format_exc()}')
 
 
@@ -120,15 +120,18 @@ class ParserSubscribe(BaseParser):
         Внутренний цикл для чтения сообщений из WebSocket сокета
         """
         async for message in ws:
+            print(message)
             if message == 'pong':
                 continue
-            # проверка на активность (self.active)
+            if message == 'ping' or message==self.ping_format:
+                print('ping ot bitget')
+           
             try:
                 data = json.loads(message)
                 await self.process_data(data)
-            except Exception as e:
-                logging.exception(f'Ошибка при обработке ответа сервера {e}')
-
+            except Exception:
+                logging.exception(f'Ошибка при обработке ответа сервера')
+            
 
     async def symbols_updating(self):
         """
@@ -172,6 +175,7 @@ class ParserSubscribe(BaseParser):
         """
         Отправляет ping-сообщения с интервалов в ping_delay
         """
+        logging.info('Запущена отправка ping-сообщений')
         try:
             while True:
                 await asyncio.sleep(self.ping_delay)
