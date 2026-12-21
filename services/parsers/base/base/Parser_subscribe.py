@@ -21,7 +21,7 @@ class ParserSubscribe(BaseParser):
         url_get_pairs (str): REST API URL для получения списка всех торговых пар
         ping_delay (int): Интервал между отправками ping-сообщений
         ping_format (any): Формат ping-сообщений для биржи
-        symbols (list[str]): Отфармированный список торговых пар (тикеров) биржи
+        symbols (dict): Отфармированный список торговых пар (тикеров) биржи
     """
     def __init__(
         self, 
@@ -62,12 +62,21 @@ class ParserSubscribe(BaseParser):
         """
         pass
 
-    
+
     @abstractmethod
     def serialize_pairs(self, pairs: dict) -> list[str]:
         """
         Преобразует json-ответ от биржи в словарь тикеров
-        return {'token': {'trading': True, 'sub': 'True'}}
+        return ['BTCUSDT', 'ETHUSDT', 'XRPUSDT', 'ETHBTC']
+        """
+        pass
+
+
+    @abstractmethod
+    def filter_pairs(self, pairs: dict) -> dict:
+        """
+        Филтрация сырых пар от биржи
+        (Если в фильтрации нет необхдомости, то return pairs)
         """
         pass
 
@@ -120,7 +129,7 @@ class ParserSubscribe(BaseParser):
         Внутренний цикл для чтения сообщений из WebSocket сокета
         """
         async for message in ws:
-            print(message)
+            # print(message)
             if message == 'pong':
                 continue
             if message == 'ping' or message==self.ping_format:
@@ -140,21 +149,24 @@ class ParserSubscribe(BaseParser):
         try:
             while True:
                 await asyncio.sleep(300)
-                await self.fetch_market_symbols()
+                self.fetch_market_symbols()
                 logging.info('Повторное обновление списка торговых пар')
         except Exception as e:
             logging.error(f'Непредвиденная ошибка в обновлении торговых пар {e}')
 
-
+    
     def fetch_market_symbols(self):
         """
         Запрашивает список пар через REST API и вызывает сериализацию
-        """
+        """   
         try:
             res = requests.get(self.url_get_pairs)
             res.raise_for_status()
-            current_tokens = self.serialize_pairs(res.json())
-
+            
+            pairs = self.filter_pairs(res.json())
+            current_tokens = self.serialize_pairs(pairs)
+            logging.info(f'После фильтрации отсалось: {len(current_tokens)}')
+            
             for symbol in current_tokens:
                 if symbol not in self.symbols:
                     self.symbols[symbol] = {'trading': True, 'sub': False}
@@ -180,6 +192,7 @@ class ParserSubscribe(BaseParser):
             while True:
                 await asyncio.sleep(self.ping_delay)
                 await ws.send(self.ping_format)
+                logging.info('Отправлен ping')
         except SendPingError:
             logging.warning(f'Ошибка при отправке ping-сообщения')
 
