@@ -29,7 +29,7 @@ async def main():
         bitget_parser = BitgetParser(
             url_wss="wss://ws.bitget.com/v2/ws/public",
             exchange_name= 'bitget',
-            url_get_pairs="https://api.bitget.com/api/v2/spot/public/symbols",
+            url_get_pairs="https://api.bitget.com/api/v3/market/tickers?category=spot",
             ping_delay=10,
             ping_format='ping',
             instance_number=os.getenv('NUMBER'),

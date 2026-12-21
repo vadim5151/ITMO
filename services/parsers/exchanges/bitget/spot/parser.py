@@ -53,18 +53,20 @@ class BitgetParser(ParserSubscribe):
             return
 
         if event == "subscribe":
+            logging.info(f"Подписались на {inst_id}")
             self.symbols[inst_id]['sub'] = True
             self.symbols[inst_id]['trading'] = True
         elif event == 'unsubscribe':
             self.symbols[inst_id]['sub'] = False
             self.symbols[inst_id]['trading'] = False
-
+            logging.info(f'Отписались от {inst_id}')
 
     async def process_ticker(self, data: dict) -> None:
         """
         Обрабатывает ответ на тикеры
         """
         ticker_list = data.get("data")
+
         if not ticker_list or not isinstance(ticker_list, list):
             raise InvalidDataError
         
@@ -80,14 +82,22 @@ class BitgetParser(ParserSubscribe):
         # print(normalized_msg)
 
 
-    def serialize_pairs(self, pairs: dict) -> None:
+    def serialize_pairs(self, pairs: list[dict]) -> list[str]:
         """
         Преобразует json-ответ от биржи в список тикеров
         return ['BTCUSDT', 'ETHUSDT', 'XRPUSDT', 'ETHBTC']
         """
-        current_tokens = [symbol['symbol'] for symbol in pairs.get('data', [])]
+        current_tokens = [symbol['symbol'] for symbol in pairs]
         return current_tokens
 
+
+    def filter_pairs(self, pairs:dict) -> list[dict]:
+        """
+        Филтрация сырых пар от биржи
+        (фильтрация по 'platformTurnover24h'!=0, так как это хлам)
+        """
+        return [symbol for symbol in pairs.get('data', []) if symbol['platformTurnover24h']!='0']
+    
        
     async def first_subscribe_to_symbols(self, ws, batch_size=50) -> None:
         """
@@ -120,12 +130,15 @@ class BitgetParser(ParserSubscribe):
         while True:
             try:
                 await asyncio.sleep(300)
+                logging.info('Запущена актуализация данных по подписке')
 
                 for symbol in self.symbols:
                     op = None
                     if self.symbols[symbol]['trading'] and not self.symbols[symbol]['sub']:
+                        logging.info(f'Появился новый токен {symbol}')
                         op = 'subscribe'   
                     elif not self.symbols[symbol]['trading'] and self.symbols[symbol]['sub']:
+                        logging.info(f'Пропал с ранка токен {symbol}')
                         op = 'unsubscribe'
 
                     if op:
